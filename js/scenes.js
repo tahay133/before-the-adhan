@@ -91,8 +91,9 @@
     const k = def.sky[Math.max(0, def.sky.length - 2)];
     B.bands(c.g, 0, 0, 96, 40, k.top, k.bot, 2);
     const door = lvl.door ? lvl.door.x : lvl.pw / 2;
-    const sx = B.clamp(Math.round(door - 60), 0, Math.max(0, lvl.pw - 96));
-    c.g.drawImage(lvl.bg, sx, Math.max(0, lvl.skyH - 34), 96, 40, 0, 0, 96, 40);
+    const th = def.thumb;
+    const sx = B.clamp(Math.round((th ? th.x : door - 12) - 48), 0, Math.max(0, lvl.pw - 96));
+    c.g.drawImage(lvl.bg, sx, th ? th.y : Math.max(0, lvl.skyH - 34), 96, 40, 0, 0, 96, 40);
     c.g.fillStyle = 'rgba(30,20,40,0.15)'; c.g.fillRect(0, 0, 96, 40);
     return (thumbs[i] = c);
   }
@@ -327,7 +328,7 @@
       B.bands(g, 0, 0, W, H, top, bot, 3);
       // stars or dawn glow
       const r = B.rng(9);
-      const starA = M.dawn ? 1 - k : k;
+      const starA = M.day ? 0 : M.dawn ? 1 - k : k;
       for (let i = 0; i < 70; i++) {
         const x = r() * W, y = r() * 110, p = r() * 6;
         g.fillStyle = B.rgba('#fff6dc', starA * (0.35 + 0.35 * Math.sin(t * 2 + p)));

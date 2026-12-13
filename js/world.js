@@ -64,6 +64,11 @@
         B.Audio.sfx('rug');
       } else if (this.mis) {
         this.mis = null; this.flash = 0.5;
+        if (L.def.wind && L.def.wind.settle) {
+          // weigh the corners down so this rug stays put
+          this.settled = true;
+          if (!L.settleNoted) { L.settleNoted = true; if (L.def.settleToast) L.toast(L.def.settleToast, 3.2); }
+        }
         B.Audio.sfx('straighten');
         L.sparkle(this.r.x + this.r.w / 2, this.r.y + 8, 5);
         L.changed();
@@ -112,6 +117,11 @@
         return;
       }
       g.drawImage(rug, r.x, r.y);
+      if (this.settled) {
+        for (const [sx, sy] of [[r.x + 2, r.y + 1], [r.x + r.w - 5, r.y + 1], [r.x + 2, r.y + 12], [r.x + r.w - 5, r.y + 12]]) {
+          g.fillStyle = '#5c5650'; g.fillRect(sx, sy + 1, 3, 2); g.fillStyle = '#9a948a'; g.fillRect(sx, sy, 3, 2); g.fillStyle = '#c4beb2'; g.fillRect(sx, sy, 1, 1);
+        }
+      }
       if (this.flash > 0) { g.fillStyle = B.rgba('#fff2c8', this.flash * 0.6); g.fillRect(r.x + 1, r.y + 1, r.w - 2, 14); }
     }
   }
@@ -163,7 +173,7 @@
       } else if (kind === 'ring') {
         this.x = cx; this.y = ty * T + 12; this.top = this.y - 34;
         this.z = { x: cx - 14, y: this.y - 10, w: 28, h: 14 };
-        this.ly = this.top + 3; this.radius = 70; this.count = opt.count || 10; this.rx = opt.rx || 15;
+        this.ly = this.top + 3; this.radius = 70; this.count = opt.count || 10; this.rx = opt.rx || 15; this.chainH = opt.chainH || 0;
       } else { // hang
         this.x = cx; this.y = ty * T + 12; this.top = this.y - 30 - (opt.h || 0);
         this.z = { x: cx - 8, y: this.y - 10, w: 16, h: 14 };
@@ -206,7 +216,7 @@
       } else if (this.kind === 'ring') {
         B.ellipse(g, this.cx, this.y, 8, 2, 'rgba(0,0,0,0.18)');
         const cy = this.top + 2;
-        for (let i = 0; i < 4; i++) B.line(g, this.cx, this.top - 34, this.cx + Math.round(Math.cos(i * Math.PI / 2 + 0.6) * this.rx), cy + Math.round(Math.sin(i * Math.PI / 2 + 0.6) * 3), P.chain || '#3d3226');
+        for (let i = 0; i < 4; i++) B.line(g, this.cx, this.top - 34 - this.chainH, this.cx + Math.round(Math.cos(i * Math.PI / 2 + 0.6) * this.rx), cy + Math.round(Math.sin(i * Math.PI / 2 + 0.6) * 3), P.chain || '#3d3226');
         g.fillStyle = P.lampMetal || '#b8913f';
         for (let a = 0; a < Math.PI * 2; a += 0.08) g.fillRect(Math.round(this.cx + Math.cos(a) * this.rx), Math.round(cy + Math.sin(a) * 3), 1, 1);
         for (let i = 0; i < this.count; i++) {
@@ -402,11 +412,17 @@
       this.sortY = this.y;
     }
     action(p) { return p.carry && p.carry.type === 'shoes' && this.count < this.cap ? 'Place the shoes in the rack' : null; }
-    hint(p) { if (!p.carry && this.count < this.lvl.shoeTotal) return 'Gather the scattered shoes'; return null; }
+    hint(p) {
+      if (p.carry && p.carry.type === 'shoes' && this.count >= this.cap) return 'This rack is full';
+      if (!p.carry && this.lvl.units('shoes')[0] < this.lvl.shoeTotal) return 'Gather the scattered shoes';
+      return null;
+    }
     act(p) {
       const n = Math.min(p.carry.n, this.cap - this.count);
       for (let i = 0; i < n; i++) this.vs.push(p.carry.v[i]);
-      this.count += n; p.carry = null;
+      this.count += n;
+      if (n >= p.carry.n) p.carry = null;
+      else { p.carry.n -= n; p.carry.v = p.carry.v.slice(n); }
       B.Audio.sfx('shoes');
       this.lvl.changed();
     }
@@ -843,7 +859,7 @@
           B.rect(tmp.g, 0, 0, w, 12, P.face);
           B.rect(tmp.g, 0, 0, w, 3, P.cornice || P.wallTopD);
           tmp.g.globalCompositeOperation = 'destination-out';
-          B.Art.arch(tmp.g, 2, 3, w - 4, 30, P.archType || 'pointed', '#000', Math.min(0.9, (P.archK || 0.8)));
+          B.Art.arch(tmp.g, 2, 3, w - 4, 30, P.doorArch || P.archType || 'pointed', '#000', Math.min(0.9, (P.archK || 0.8)));
           tmp.g.globalCompositeOperation = 'source-over';
           g.drawImage(tmp, x, y);
         }
@@ -1076,13 +1092,13 @@
         if (!G.hit && G.t > G.dur * 0.45) {
           G.hit = true;
           if (!G.calm && !this.allDone()) {
-            const placed = this.rugs.filter((r) => r.state === 'placed' && !r.mis);
+            const placed = this.rugs.filter((r) => r.state === 'placed' && !r.mis && !r.settled);
             for (let i = 0; i < (def.wind.rugs || 1) && placed.length; i++) {
               const r = placed.splice(Math.floor(Math.random() * placed.length), 1)[0];
               r.mis = { dx: G.dir * B.randi(2, 5), dy: B.randi(-3, 2), slope: B.pick([-4, -3, 3, 4]), fold: Math.random() < 0.5, t: 0 };
               B.Audio.sfx('straighten');
             }
-            if (def.wind.leaves && this.leaves.filter((l) => !l.gone).length < def.wind.leaves.max && this.leafSpawns < def.wind.leaves.total) {
+            if (def.wind.leaves && this.leaves.filter((l) => !l.gone).length < def.wind.leaves.max && (this.leafSpawns || 0) < def.wind.leaves.total) {
               const spots = def.wind.leaves.spots;
               const s2 = B.pick(spots);
               const lf = new Leaf(this, s2[0] * T + B.rand(-3, 3), s2[1] * T + B.rand(-2, 2));
@@ -1095,7 +1111,7 @@
         if (G.t >= G.dur) this.gust = null;
         // blown leaves (visual)
         if (Math.random() < dt * 30 * s) {
-          this.particles.push({ type: 'leaf', x: this.cam.x + (G.dir > 0 ? -8 : B.W + 8), y: this.cam.y + B.rand(20, B.H), vx: G.dir * B.rand(90, 150), vy: B.rand(-10, 20), life: 0, max: 4, ph: Math.random() * 6, col: B.pick(['#6f9a40', '#9aa848', '#c79a3e', '#5d8a3a']) });
+          this.particles.push({ type: 'leaf', x: this.cam.x + (G.dir > 0 ? -8 : B.W + 8), y: this.cam.y + B.rand(20, B.H), vx: G.dir * B.rand(90, 150), vy: B.rand(-10, 20), life: 0, max: 4, ph: Math.random() * 6, col: B.pick(def.wind.colors || ['#6f9a40', '#9aa848', '#c79a3e', '#5d8a3a']) });
         }
       }
       this.windNow = wn;
@@ -1288,6 +1304,7 @@
       }
     }
     drawWater(g, cx, cy) {
+      if (!this.waterTiles.length) return;
       const P = this.P, t = this.time;
       const refl = B.mix(this.sky.top, P.water, 0.55);
       for (const [tx, ty] of this.waterTiles) {
