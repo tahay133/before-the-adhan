@@ -1,5 +1,7 @@
 # Before the Adhan
 
+![The caretaker calls the adhan from a minaret of the Süleymaniye Mosque at sunset](itch/screenshot-4-minaret.png)
+
 A calm 2D pixel-art browser game. You are a young caretaker (khadim) getting a famous mosque ready before the call to prayer: roll out the prayer rugs in straight rows (saffs), light the lamps, prepare the wudu area and tidy the shoes. When everything is ready, climb the minaret before the time for prayer arrives.
 
 There is no combat, no score and no harsh failure. If time runs out, the game says "Let's try again." and gently restarts the mosque.
@@ -103,6 +105,7 @@ js/levels/level1-6.js   the six mosques (map, objects, palette, sky, history)
 js/scenes.js        title, level select, play, minaret ending, history card, finale
 js/main.js          boot and main loop
 tools/dev-harness.js    developer test harness (not shipped)
+itch/               itch.io cover, screenshots and page text (not shipped)
 build.js            makes before-the-adhan.zip
 ```
 

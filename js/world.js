@@ -1346,22 +1346,24 @@
       // level name and flag
       const nameW = F.width(def.name);
       const items = ['rugs', 'lamps', 'wudu', 'shoes'].filter((k) => this.hasTask(k));
-      const rowW = items.length * 32 + 14;
+      // each slot fits its widest label (e.g. "11/11") so two-digit counts never touch the next icon
+      const slotW = items.map((k) => { const t = this.units(k)[1]; return Math.max(32, 11 + F.width(t + '/' + t) + 5); });
+      const rowW = slotW.reduce((a, b) => a + b, 0) + 14;
       const pw = Math.max(nameW + 28, rowW + 4);
       panel(g, 2, 2, pw, 29);
       g.drawImage(B.Sprites.flags[def.flag], 4, 4);
       F.draw(g, def.name, 26, 6, CREAM, { shadow: SHADOW });
       let x = 5;
       const iconFor = { rugs: 'rug', lamps: 'lamp', wudu: 'drop', shoes: 'shoes' };
-      for (const k of items) {
+      items.forEach((k, i) => {
         const [d, t] = this.units(k);
         const done = d >= t;
         const fl = this.taskFlash && this.taskFlash[k] ? this.taskFlash[k] : 0;
         g.drawImage(I[iconFor[k]], x, 20 - Math.round(fl * 2));
         if (done) g.drawImage(I.check, x + 10, 20);
         else F.draw(g, d + '/' + t, x + 11, 20, CREAM, { shadow: SHADOW });
-        x += 32;
-      }
+        x += slotW[i];
+      });
       const ready = this.allDone();
       g.globalAlpha = ready ? 1 : 0.45;
       g.drawImage(I.minaret, x, 20);
