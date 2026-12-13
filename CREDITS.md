@@ -14,14 +14,14 @@ The mosques are simplified, stylised impressions of the real buildings, not exac
 
 ## Sound
 
-All sound is synthesized live with the Web Audio API in `js/audio.js`: rain, wind, birds, crickets, frogs, footsteps, water and soft chimes. There are no recorded samples and no music.
+Apart from the adhan recording (below), all sound is synthesized live with the Web Audio API in `js/audio.js`: rain, wind, birds, crickets, frogs, footsteps, water and soft chimes. There is no music.
 
 ## Third-party assets
 
-None. The game uses no outside libraries, fonts, images or sounds.
+The only outside asset is the adhan recording below. The game uses no outside libraries, fonts or images.
 
 ## Adhan recording
 
-None is included. If you add `assets/adhan.mp3`, list its source, performer and licence here, for example:
+`assets/adhan.mp3` is the adhan of al-Masjid al-Haram, Makkah (أذان، الحرم المكي، مكة المكرمة). The file is tagged with the reciter محمد رمضان سعد (Muhammad Ramadan Sa'd) and the source islamweb.net (إسلام ويب). It was downloaded from assabile.com.
 
-> Adhan recording: (title), by (performer or source), licensed under (licence), from (link).
+Licence: not stated in the file. Permission still needs to be confirmed before the game is published with this recording.

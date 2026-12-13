@@ -4,6 +4,7 @@
 (function () {
   const B = window.BTA;
   const ADHAN_SRC = 'assets/adhan.mp3'; // <-- ADHAN HOOK: drop a properly licensed recording here.
+  const ADHAN_VOL = 0.75;
 
   const A = {
     ctx: null,
@@ -73,7 +74,7 @@
     setMuted(m) {
       this.muted = !!m;
       if (this.ctx) this.master.gain.setTargetAtTime(this.muted ? 0 : 0.9, this.ctx.currentTime, 0.05);
-      if (this.adhan) this.adhan.volume = this.muted ? 0 : 0.9;
+      if (this.adhan && this.adhanState !== 'fading') this.adhan.volume = this.muted ? 0 : ADHAN_VOL;
     },
     toggleMute() { this.setMuted(!this.muted); return this.muted; },
 
@@ -263,19 +264,27 @@
     },
 
     // ---------- optional adhan recording ----------
+    // Create the audio element early so a long recording has time to buffer.
+    preloadAdhan() {
+      if (this.adhan || this.adhanState === 'missing') return;
+      try {
+        const el = new Audio();
+        el.preload = 'auto';
+        el.addEventListener('error', () => { this.adhanState = 'missing'; this.duck(false); });
+        el.addEventListener('ended', () => { this.adhanState = 'stopped'; this.duck(false); });
+        el.src = ADHAN_SRC;
+        this.adhan = el;
+      } catch (e) { this.adhanState = 'missing'; }
+    },
+    adhanPlaying() { return this.adhanState === 'playing'; },
     playAdhan() {
       if (this.adhanState === 'missing') return false;
       try {
-        if (!this.adhan) {
-          const el = new Audio();
-          el.preload = 'auto';
-          el.addEventListener('error', () => { this.adhanState = 'missing'; });
-          el.addEventListener('ended', () => { this.adhanState = 'stopped'; this.duck(false); });
-          el.src = ADHAN_SRC;
-          this.adhan = el;
-        }
+        this.preloadAdhan();
+        if (!this.adhan) return false;
         const el = this.adhan;
-        el.volume = this.muted ? 0 : 0.9;
+        if (this.adhanFade) { clearInterval(this.adhanFade); this.adhanFade = null; }
+        el.volume = this.muted ? 0 : ADHAN_VOL;
         try { el.currentTime = 0; } catch (e) { /* not loaded yet */ }
         const p = el.play();
         this.adhanState = 'playing';
@@ -287,16 +296,23 @@
         return false;
       }
     },
-    stopAdhan() {
+    // Fade the recording out gently (it is never cut off abruptly).
+    stopAdhan(seconds) {
       const el = this.adhan;
-      this.duck(false);
       if (!el || this.adhanState !== 'playing') return;
-      this.adhanState = 'stopped';
+      this.adhanState = 'fading';
+      this.duck(false);
+      const steps = Math.max(1, Math.round(((seconds || 3) * 1000) / 60));
+      const dv = el.volume / steps;
       let v = el.volume;
-      const iv = setInterval(() => {
-        v -= 0.08;
-        if (v <= 0) { clearInterval(iv); try { el.pause(); } catch (e) { /* ignore */ } el.volume = this.muted ? 0 : 0.9; }
-        else el.volume = Math.max(0, v);
+      this.adhanFade = setInterval(() => {
+        v -= dv;
+        if (v <= 0.001) {
+          clearInterval(this.adhanFade); this.adhanFade = null;
+          try { el.pause(); } catch (e) { /* ignore */ }
+          el.volume = this.muted ? 0 : ADHAN_VOL;
+          this.adhanState = 'stopped';
+        } else el.volume = Math.max(0, v);
       }, 60);
     },
     duck(on) {

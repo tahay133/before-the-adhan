@@ -32,7 +32,7 @@
   // ---------------------------------------------------------------- title
   class Title {
     constructor() { this.t = 0; this.stars = []; const r = B.rng(42); for (let i = 0; i < 80; i++) this.stars.push([r() * W, r() * 110, r() * 6]); }
-    enter() { B.Audio.setAmbience({ crickets: 0.6, wind: 0.15 }); }
+    enter() { B.Audio.stopAdhan(); B.Audio.setAmbience({ crickets: 0.6, wind: 0.15 }); }
     update(dt) {
       this.t += dt;
       if (In().clickIn({ x: W - 16, y: 2, w: 14, h: 14 })) Game.toggleMute();
@@ -100,7 +100,7 @@
 
   class Select {
     constructor(cursor) { this.t = 0; this.cursor = cursor !== undefined ? cursor : Math.min(B.Save.data.unlocked - 1, 5); this.msg = ''; this.msgT = 0; }
-    enter() { B.Audio.setAmbience({ crickets: 0.4, wind: 0.12 }); }
+    enter() { B.Audio.stopAdhan(); B.Audio.setAmbience({ crickets: 0.4, wind: 0.12 }); }
     rect(i) { return { x: 10 + (i % 3) * 102, y: 28 + Math.floor(i / 3) * 70, w: 96, h: 64 }; }
     update(dt) {
       this.t += dt; this.msgT -= dt;
@@ -161,8 +161,9 @@
       this.mode = retry ? 'play' : 'intro';
       this.t = 0; this.fade = 1; this.pauseSel = 0;
       this.retry = !!retry;
+      B.Audio.preloadAdhan();
     }
-    enter() { this.applyAmbience(); }
+    enter() { B.Audio.stopAdhan(); this.applyAmbience(); }
     applyAmbience() {
       const p = this.level.progress();
       const a = this.def.ambience ? this.def.ambience(p) : {};
@@ -203,7 +204,7 @@
         case 'minaret':
           if (this.t > 0.9 && !this.adhanTried) { this.adhanTried = true; B.Audio.playAdhan(); }
           if (this.t > 5 && (actPressed() || I.anyClick())) {
-            B.Audio.stopAdhan();
+            // the adhan keeps going while the worshippers gather; it fades when you leave the level
             this.mode = 'gather'; this.t = 0;
             L.spawnCongregation();
             const rs = L.rugs;
@@ -413,7 +414,7 @@
   // ---------------------------------------------------------------- finale
   class Finale {
     constructor() { this.t = 0; }
-    enter() { B.Audio.setAmbience({ birds: 0.6, wind: 0.15 }); B.Audio.sfx('alldone'); }
+    enter() { B.Audio.setAmbience({ birds: 0.6, wind: 0.15 }); if (!B.Audio.adhanPlaying()) B.Audio.sfx('alldone'); }
     update(dt) {
       this.t += dt;
       if (this.t > 2 && (actPressed() || In().anyClick())) Game.set(new Title());

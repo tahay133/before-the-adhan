@@ -73,11 +73,11 @@ This writes `before-the-adhan.zip` with `index.html` at the root of the zip. It 
 
 The game renders at 320 × 180 and scales up in whole steps with sharp pixels, so 960 × 540 (exactly 3×) looks crisp.
 
-## The adhan sound (optional)
+## The adhan sound
 
-The game ships with no adhan recording. If you add an mp3 file at `assets/adhan.mp3`, it plays softly at the end of each level when the caretaker reaches the minaret. Use only a recording you have the right to use, and credit it in `CREDITS.md`.
+The adhan recording is `assets/adhan.mp3` (see `CREDITS.md` for its source). It starts when the caretaker reaches the top of the minaret and keeps playing while the worshippers gather and the history card is shown. On the last level it carries on into the closing screen. It fades out gently when you return to the level select or title screen. The ambience is lowered while it plays, and the sound toggle mutes it too.
 
-Without the file, the end scene is silent apart from ambience. The browser console then shows a harmless "404 (File not found)" for `assets/adhan.mp3`.
+To use a different recording, replace `assets/adhan.mp3` with another MP3 of the same name and update `CREDITS.md`. If the file is removed, the ending is silent apart from ambience, and the browser console shows a harmless "404 (File not found)" for `assets/adhan.mp3`.
 
 ## History notes
 
