@@ -1,0 +1,10 @@
+# local tooling and editor files
+.claude/
+.DS_Store
+node_modules/
+# build output (regenerate with `npm run build`)
+before-the-adhan.zip
+dist/
+# secrets never belong here
+.env
+*.pem
