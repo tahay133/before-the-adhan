@@ -16,10 +16,23 @@
     touch: { up: false, down: false, left: false, right: false, act: false },
     clicks: [],
     usingTouch: false,
+    focused: true, // false while keyboard input goes somewhere else (another window, the itch.io page)
 
     init(canvas) {
       this.canvas = canvas;
+      try { this.focused = document.hasFocus(); } catch (e) { this.focused = true; }
+      // The pointer handlers below call preventDefault(), which also stops the browser from moving
+      // keyboard focus into the game. Inside an iframe (itch.io) that left the keys going to the
+      // host page after any mouse click, so take focus explicitly on every press inside the game.
+      const focusGame = () => {
+        try { window.focus(); canvas.focus({ preventScroll: true }); } catch (e) { /* ignore */ }
+        this.focused = true;
+      };
+      window.addEventListener('pointerdown', focusGame, true);
+      window.addEventListener('focus', () => { this.focused = true; });
+      document.addEventListener('visibilitychange', () => { if (document.hidden) { this.down = {}; this.clearTouch(); } });
       window.addEventListener('keydown', (e) => {
+        this.focused = true;
         const k = KEYMAP[e.code] || (e.key === ' ' ? 'act' : null);
         if (B.Audio) B.Audio.unlock();
         if (!k) return;
@@ -31,7 +44,7 @@
         const k = KEYMAP[e.code] || (e.key === ' ' ? 'act' : null);
         if (k) { this.down[k] = false; e.preventDefault(); }
       });
-      window.addEventListener('blur', () => { this.down = {}; this.clearTouch(); });
+      window.addEventListener('blur', () => { this.focused = false; this.down = {}; this.clearTouch(); });
 
       canvas.addEventListener('pointerdown', (e) => {
         if (B.Audio) B.Audio.unlock();

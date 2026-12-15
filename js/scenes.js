@@ -22,7 +22,15 @@
       B.Audio.update(dt);
       this.scene.update(dt);
     },
-    draw(g) { this.scene.draw(g); },
+    draw(g) {
+      this.scene.draw(g);
+      // keyboard input is going elsewhere (e.g. the player clicked outside the game on itch.io)
+      if (!In().focused && !In().usingTouch) {
+        const msg = 'Click the game to use the keyboard', w = F().width(msg) + 12;
+        panel(g, Math.round((W - w) / 2), 145, w, 13, 0.9);
+        F().draw(g, msg, W / 2, 148, '#fff1cf', { shadow: SHADOW, align: 'center' });
+      }
+    },
     toggleMute() {
       const m = B.Audio.toggleMute();
       B.Save.data.muted = m; B.Save.write();
@@ -178,6 +186,8 @@
       if (this.mode !== 'minaret' && this.mode !== 'card') {
         if (I.clickIn({ x: W - 15, y: 16, w: 13, h: 12 })) Game.toggleMute();
       }
+      // pause gently if keyboard focus leaves the game, so the clock doesn't run while keys can't reach it
+      if (this.mode === 'play' && !I.focused && !I.usingTouch) { this.mode = 'pause'; this.pauseSel = 0; }
       switch (this.mode) {
         case 'intro':
           L.update(dt, I, true);
